@@ -54,6 +54,10 @@ jobs:
 
       - name: Build APK
         run: |
+          PLUGIN_GRADLE="$PROJECT_DIR/android/capacitor-cordova-android-plugins/build.gradle"
+          if [ -f "$PLUGIN_GRADLE" ] && ! grep -q "cdvPluginPostBuildExtras" "$PLUGIN_GRADLE"; then
+            sed -i '1i ext.cdvPluginPostBuildExtras = []' "$PLUGIN_GRADLE"
+          fi
           chmod +x "$PROJECT_DIR/android/gradlew"
           cd "$PROJECT_DIR/android"
           ./gradlew assembleDebug
