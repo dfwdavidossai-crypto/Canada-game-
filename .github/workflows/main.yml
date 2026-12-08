@@ -30,21 +30,37 @@ jobs:
         with:
           accept-android-sdk-licenses: true
 
-      - name: Install dependencies
-        run: npm install
+      - name: Unzip project and locate root
+        run: |
+          unzip -q Canada-cloud-build-ready* -d project_files
+          PKG_PATH=$(find project_files -name "package.json" -not -path "*/node_modules/*" | head -n 1)
+          if [ -z "$PKG_PATH" ]; then
+            echo "Error: package.json not found inside the zip file."
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$PKG_PATH")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Sync Android project
-        run: npx cap sync android
+      - name: Install dependencies
+        run: |
+          cd "$PROJECT_DIR"
+          npm install
+
+      - name: Build web assets and sync Android project
+        run: |
+          cd "$PROJECT_DIR"
+          npm run build --if-present
+          npx cap sync android
 
       - name: Build APK
         run: |
-          chmod +x android/gradlew
-          cd android
+          chmod +x "$PROJECT_DIR/android/gradlew"
+          cd "$PROJECT_DIR/android"
           ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Canada-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/android/app/build/outputs/apk/debug/app-debug.apk"
           
